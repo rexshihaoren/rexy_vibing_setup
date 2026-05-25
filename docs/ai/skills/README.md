@@ -2,7 +2,8 @@
 
 This directory is the canonical source for reusable agent skills in this repository.
 It is model-agnostic and IDE-agnostic.
-Repository-level policy/instruction canonical file is `AGENTS.md` at repo root (`AGENT.md` is compatibility shim).
+Repository-level policy/instruction canonical file is `AGENTS.md` at repo root.
+Policy and runtime resolution contract lives in `AGENTS.md`.
 
 ## Scope
 
@@ -26,16 +27,10 @@ Optional companion files (examples, templates, scripts) stay in the same directo
 - `zoom-out`
 - `improve-codebase-architecture`
 
-## Portable Invocation Protocol
+## Invocation Contract
 
-When a user asks for a skill (explicitly or by intent), the agent should:
-
-1. Resolve skill name from request/intention.
-2. Read `docs/ai/skills/<skill-name>/SKILL.md` if it exists.
-3. Otherwise read `.cursor/skills/<skill-name>/SKILL.md` if it exists.
-4. Otherwise read `.trae/skills/<skill-name>/SKILL.md` if it exists.
-5. Apply the skill instructions as higher-priority workflow guidance for the current task.
-6. Load companion files referenced by that skill when needed.
+For detailed skill and runtime resolution order, follow `AGENTS.md`.
+This directory remains the canonical skill content location.
 
 ## Adapter Targets
 

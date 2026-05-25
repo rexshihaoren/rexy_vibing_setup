@@ -2,14 +2,25 @@
 
 Minimal coding-agent setup for Trae and Cursor.
 
+## Scope
+
+This repo is for two working contexts only:
+
+- Personal projects you own
+- Joint projects you participate in
+
+It is not intended to be a team-wide policy repo for unrelated contributors.
+
 ## What This Repo Provides
 
 - Canonical policy file: `AGENTS.md`
-- Compatibility shims: `AGENT.md`, `CLAUDE.md`, `CURSOR.md`, `.cursorrules`
+- Local attach metadata: `.agent-source`
 - Canonical skills source: `docs/ai/skills/`
+- Shared adapter generator: `scripts/generate_adapter.sh`
 - Trae adapter generator: `scripts/generate_trae_adapter.sh`
 - Cursor adapter generator: `scripts/generate_cursor_adapter.sh`
 - Per-project attach script: `scripts/attach.sh`
+- Attach inspection script: `scripts/inspect_attach_target.sh`
 
 ## Defaults Included
 
@@ -17,6 +28,35 @@ Minimal coding-agent setup for Trae and Cursor.
 - Caveman mode enabled by default
 - Caveman safety exceptions and auto-resume behavior
 - Model-agnostic skill protocol for Codex, DeepSeek, Gemini, Claude
+
+Detailed policy and runtime resolution contract lives in `AGENTS.md`.
+
+## Integration Modes
+
+### Joint Projects
+
+Use this repo as a personal overlay only.
+
+- Do not take over project-owned policy
+- Do not assume this repo's skills should become project-visible canonical skills
+- Persist local attach metadata in `.agent-source`
+- Prefer local runtime overlays such as `.cursor/skills/` or `.trae/skills/`
+- Prefer local ignore mechanisms such as `.git/info/exclude` over project `.gitignore` changes
+- This mode favors local personal workflow over universal repo semantics
+
+### Personal Projects
+
+Use deeper repo-level integration, but keep the project as the owner of its own policy.
+
+- The personal project should still own its root `AGENTS.md`
+- Import or integrate this repo as a reusable base layer rather than treating this repo as the project's external policy authority
+- Project-specific rules should live in the personal project's own `AGENTS.md`
+- Persist local attach metadata in `.agent-source`
+
+This split is recorded in:
+
+- `CONTEXT.md`
+- `docs/adr/0001-two-mode-project-integration.md`
 
 ## Recommended Usage
 
@@ -32,6 +72,13 @@ Attach into any project:
 ~/rexy_vibing_setup/scripts/attach.sh /absolute/path/to/target-repo --ide both
 ```
 
+If the target repo has no persisted mode yet, `attach.sh` prompts once for:
+
+- `personal`
+- `joint`
+
+Then it stores that choice in `.agent-source` for future runs.
+
 Only Trae:
 
 ```bash
@@ -44,17 +91,35 @@ Only Cursor:
 ~/rexy_vibing_setup/scripts/attach.sh /absolute/path/to/target-repo --ide cursor
 ```
 
+Before attaching, decide which integration mode applies:
+
+- Joint project: attach only a personal overlay
+- Personal project: integrate this repo as a base layer into the project's own `AGENTS.md`
+
+Inspect a target repo before attaching:
+
+```bash
+~/rexy_vibing_setup/scripts/inspect_attach_target.sh /absolute/path/to/target-repo
+```
+
 Default `attach.sh` behavior:
 
-- If target root has none of `AGENTS.md`, `AGENT.md`, `CLAUDE.md`, `CURSOR.md`, `.cursorrules`, copy `AGENTS.md` plus all shims
-- If target root already has `AGENTS.md`, copy any missing shims and do not overwrite `AGENTS.md`
-- If target root has any of `AGENT.md`, `CLAUDE.md`, `CURSOR.md`, `.cursorrules`, copy none and print a skip message
+- Persist `.agent-source` with `mode`, `policy_source`, and `skills_source`
+- Add local ignore entries to `.git/info/exclude` when the target is a git repo
+- In `joint` mode, leave root `AGENTS.md` untouched
+- In `personal` mode, install root `AGENTS.md` only when absent
 - Generate or refresh requested runtime adapters
 
 - `.trae/skills/`
 - `.cursor/skills/`
 
 These adapter directories should be ignored by git and not edited manually.
+`.agent-source` is local attach metadata and should also stay untracked.
+
+Longer-term direction:
+
+- Joint projects should default to review-first, non-invasive overlay behavior
+- Personal projects should support deeper integration without replacing the project's ownership of `AGENTS.md`
 
 ## Update Flow
 
@@ -82,6 +147,8 @@ To skip policy-file copy entirely:
 If you want to run generators directly:
 
 ```bash
+./scripts/generate_adapter.sh --runtime trae --target /absolute/path/to/target-repo
+./scripts/generate_adapter.sh --runtime cursor --target /absolute/path/to/target-repo
 ./scripts/generate_trae_adapter.sh --target /absolute/path/to/target-repo
 ./scripts/generate_cursor_adapter.sh --target /absolute/path/to/target-repo
 ```
