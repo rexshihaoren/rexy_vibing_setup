@@ -2,13 +2,11 @@
 set -euo pipefail
 
 usage() {
-  echo "Usage: $0 <target-repo-path> [--ide trae|cursor|both] [--policy if-missing|never]"
+  echo "Usage: $0 <target-repo-path> [--mode personal|joint] [--ide trae|cursor|both]"
   echo ""
   echo "Options:"
+  echo "  --mode MODE              Integration mode; if omitted, prompt once and persist locally"
   echo "  --ide trae|cursor|both   Which adapters to generate (default: both)"
-  echo "  --policy MODE            Policy copy mode (default: if-missing)"
-  echo "  --with-trae              Alias for --ide trae"
-  echo "  --with-cursor            Alias for --ide cursor"
 }
 
 require_cmd() {
@@ -21,48 +19,29 @@ require_cmd() {
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CANON_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-POLICY_FILES=(AGENTS.md AGENT.md CLAUDE.md CURSOR.md .cursorrules)
-SHIM_FILES=(AGENT.md CLAUDE.md CURSOR.md .cursorrules)
+source "${SCRIPT_DIR}/lib/attach_common.sh"
 
 TARGET_PATH=""
+MODE=""
 IDE="both"
-IDE_SET=false
-POLICY_MODE="if-missing"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --mode)
+      MODE="${2:-}"
+      if [[ -z "${MODE}" ]]; then
+        echo "--mode requires a value" >&2
+        exit 1
+      fi
+      shift 2
+      ;;
     --ide)
       IDE="${2:-}"
-      IDE_SET=true
       if [[ -z "${IDE}" ]]; then
         echo "--ide requires a value" >&2
         exit 1
       fi
       shift 2
-      ;;
-    --policy)
-      POLICY_MODE="${2:-}"
-      if [[ -z "${POLICY_MODE}" ]]; then
-        echo "--policy requires a value" >&2
-        exit 1
-      fi
-      shift 2
-      ;;
-    --with-trae)
-      if [[ "${IDE_SET}" == "true" ]]; then
-        echo "--with-trae cannot be combined with --ide" >&2
-        exit 1
-      fi
-      IDE="trae"
-      shift
-      ;;
-    --with-cursor)
-      if [[ "${IDE_SET}" == "true" ]]; then
-        echo "--with-cursor cannot be combined with --ide" >&2
-        exit 1
-      fi
-      IDE="cursor"
-      shift
       ;;
     -h|--help)
       usage
@@ -94,86 +73,66 @@ require_cmd bash
 require_cmd cp
 require_cmd rsync
 
-TARGET_ROOT="$(cd "${TARGET_PATH}" 2>/dev/null && pwd || true)"
-if [[ -z "${TARGET_ROOT}" ]]; then
-  mkdir -p "${TARGET_PATH}"
-  TARGET_ROOT="$(cd "${TARGET_PATH}" && pwd)"
-fi
+TARGET_ROOT="$(resolve_target_root "${TARGET_PATH}")"
 
-find_existing_policy_file() {
-  local file_name
-  for file_name in "${POLICY_FILES[@]}"; do
-    if [[ -e "${TARGET_ROOT}/${file_name}" ]]; then
-      echo "${file_name}"
-      return 0
-    fi
+prompt_for_mode() {
+  local selected_mode
+  while true; do
+    printf "Agent integration mode (personal/joint): " >&2
+    IFS= read -r selected_mode
+    case "${selected_mode}" in
+      personal|joint)
+        echo "${selected_mode}"
+        return 0
+        ;;
+      *)
+        echo "Invalid mode: ${selected_mode:-<empty>} (expected personal|joint)" >&2
+        ;;
+    esac
   done
-  return 1
 }
 
-find_existing_non_agents_policy_file() {
-  local file_name
-  for file_name in "${SHIM_FILES[@]}"; do
-    if [[ -e "${TARGET_ROOT}/${file_name}" ]]; then
-      echo "${file_name}"
-      return 0
-    fi
-  done
-  return 1
-}
-
-copy_missing_shims() {
-  local copied_any="false"
-  local file_name
-  for file_name in "${SHIM_FILES[@]}"; do
-    if [[ -e "${TARGET_ROOT}/${file_name}" ]]; then
-      continue
-    fi
-    cp "${CANON_ROOT}/${file_name}" "${TARGET_ROOT}/${file_name}"
-    copied_any="true"
-  done
-  if [[ "${copied_any}" == "true" ]]; then
-    echo "Existing policy file found (AGENTS.md); copying missing shims."
-  else
-    echo "Existing policy file found (AGENTS.md); shims already present."
+resolve_mode() {
+  if [[ -n "${MODE}" ]]; then
+    case "${MODE}" in
+      personal|joint)
+        echo "Using requested mode: ${MODE}"
+        return 0
+        ;;
+      *)
+        echo "Invalid --mode value: ${MODE} (expected personal|joint)" >&2
+        exit 1
+        ;;
+    esac
   fi
+
+  if MODE="$(read_agent_source_field "${TARGET_ROOT}" mode)"; then
+    echo "Using persisted mode: ${MODE}"
+    return 0
+  fi
+
+  MODE="$(prompt_for_mode)"
+  echo "Selected mode: ${MODE}"
 }
 
-copy_policy_files_if_missing() {
-  local existing_file
-
-  case "${POLICY_MODE}" in
-    if-missing)
+apply_policy_mode() {
+  case "${MODE}" in
+    personal)
+      if [[ -e "${TARGET_ROOT}/AGENTS.md" ]]; then
+        echo "Root AGENTS.md already present; kept existing file."
+      else
+        cp "${CANON_ROOT}/AGENTS.md" "${TARGET_ROOT}/AGENTS.md"
+        echo "Installed root AGENTS.md for personal mode."
+      fi
       ;;
-    never)
-      echo "Policy copy disabled (--policy never)."
-      return 0
+    joint)
+      echo "Joint mode selected; leaving root AGENTS.md untouched."
       ;;
     *)
-      echo "Invalid --policy value: ${POLICY_MODE} (expected if-missing|never)" >&2
+      echo "Unsupported mode: ${MODE}" >&2
       exit 1
       ;;
   esac
-
-  if [[ -e "${TARGET_ROOT}/AGENTS.md" ]]; then
-    copy_missing_shims
-    return 0
-  fi
-
-  if existing_file="$(find_existing_non_agents_policy_file)"; then
-    echo "Existing policy file found (${existing_file}); skipped AGENTS/shims."
-    return 0
-  fi
-
-  echo "No policy files found; copying AGENTS.md and shims."
-  local file_name
-  for file_name in "${POLICY_FILES[@]}"; do
-    if [[ -e "${TARGET_ROOT}/${file_name}" ]]; then
-      echo "Refusing to overwrite unexpectedly created file: ${TARGET_ROOT}/${file_name}" >&2
-      exit 1
-    fi
-    cp "${CANON_ROOT}/${file_name}" "${TARGET_ROOT}/${file_name}"
-  done
 }
 
 sync_trae_adapter() {
@@ -182,7 +141,7 @@ sync_trae_adapter() {
   else
     echo "Creating Trae adapter."
   fi
-  "${CANON_ROOT}/scripts/generate_trae_adapter.sh" --target "${TARGET_ROOT}"
+  bash "${CANON_ROOT}/scripts/generate_trae_adapter.sh" --target "${TARGET_ROOT}"
 }
 
 sync_cursor_adapter() {
@@ -191,10 +150,14 @@ sync_cursor_adapter() {
   else
     echo "Creating Cursor adapter."
   fi
-  "${CANON_ROOT}/scripts/generate_cursor_adapter.sh" --target "${TARGET_ROOT}"
+  bash "${CANON_ROOT}/scripts/generate_cursor_adapter.sh" --target "${TARGET_ROOT}"
 }
 
-copy_policy_files_if_missing
+resolve_mode
+write_agent_source "${TARGET_ROOT}" "${MODE}" "${CANON_ROOT}/AGENTS.md" "${CANON_ROOT}/docs/ai/skills"
+ensure_local_exclude_patterns "${TARGET_ROOT}"
+echo "Persisted mode metadata to .agent-source."
+apply_policy_mode
 
 case "${IDE}" in
   trae)
@@ -215,4 +178,5 @@ esac
 
 echo "Attach complete."
 echo "Target: ${TARGET_ROOT}"
+echo "Mode: ${MODE}"
 echo "Generated: ${IDE}"

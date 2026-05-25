@@ -24,7 +24,7 @@ assert_dir() {
 assert_contains() {
   local needle="$1"
   local path="$2"
-  grep -F "${needle}" "${path}" >/dev/null 2>&1 || fail "expected '${needle}' in ${path}"
+  grep -F -- "${needle}" "${path}" >/dev/null 2>&1 || fail "expected '${needle}' in ${path}"
 }
 
 assert_exit_nonzero() {
@@ -38,11 +38,16 @@ assert_exit_nonzero() {
 }
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-POLICY_FILES=(AGENTS.md AGENT.md CLAUDE.md CURSOR.md .cursorrules)
 
+assert_file "${ROOT_DIR}/AGENTS.md"
+assert_not_file "${ROOT_DIR}/AGENT.md"
+assert_not_file "${ROOT_DIR}/CLAUDE.md"
+assert_not_file "${ROOT_DIR}/CURSOR.md"
+assert_not_file "${ROOT_DIR}/.cursorrules"
 assert_contains "Read \`docs/ai/skills/<skill-name>/SKILL.md\` if it exists." "${ROOT_DIR}/AGENTS.md"
 assert_contains "Otherwise read \`.cursor/skills/<skill-name>/SKILL.md\` if it exists." "${ROOT_DIR}/AGENTS.md"
 assert_contains "Otherwise read \`.trae/skills/<skill-name>/SKILL.md\` if it exists." "${ROOT_DIR}/AGENTS.md"
+assert_contains "Policy and runtime resolution contract lives in \`AGENTS.md\`." "${ROOT_DIR}/docs/ai/skills/README.md"
 
 tmp="$(mktemp -d)"
 cleanup() { rm -rf "${tmp}"; }
@@ -50,89 +55,84 @@ trap cleanup EXIT
 
 target="${tmp}/proj"
 
-bash "${ROOT_DIR}/scripts/generate_trae_adapter.sh" --target "${target}"
+mkdir -p "${target}"
+inspect_output="$(bash "${ROOT_DIR}/scripts/inspect_attach_target.sh" "${target}")"
+assert_contains "Policy file: none" <(printf "%s\n" "${inspect_output}")
+assert_contains "Agent integration mode: none" <(printf "%s\n" "${inspect_output}")
+assert_contains "Agent-aware signals: none" <(printf "%s\n" "${inspect_output}")
+
+rm -rf "${target}"
+bash "${ROOT_DIR}/scripts/generate_adapter.sh" --runtime trae --target "${target}"
 assert_dir "${target}/.trae/skills"
 assert_file "${target}/.trae/skills/README.md"
 assert_file "${target}/.trae/skills/caveman/SKILL.md"
 assert_contains "Trae Skills Adapter" "${target}/.trae/skills/README.md"
+assert_contains "scripts/generate_trae_adapter.sh --target <repo>" "${target}/.trae/skills/README.md"
 
-bash "${ROOT_DIR}/scripts/generate_cursor_adapter.sh" --target "${target}"
+rm -rf "${target}"
+bash "${ROOT_DIR}/scripts/generate_adapter.sh" --runtime cursor --target "${target}"
 assert_dir "${target}/.cursor/skills"
 assert_file "${target}/.cursor/skills/README.md"
 assert_file "${target}/.cursor/skills/caveman/SKILL.md"
 assert_contains "Cursor Skills Adapter" "${target}/.cursor/skills/README.md"
+assert_contains "scripts/generate_cursor_adapter.sh --target <repo>" "${target}/.cursor/skills/README.md"
+
+assert_exit_nonzero "generate adapter invalid runtime" bash "${ROOT_DIR}/scripts/generate_adapter.sh" --runtime nope --target "${target}"
 
 rm -rf "${target}"
-attach_output="$(bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --ide both)"
+attach_output="$(printf "joint\n" | bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --ide trae 2>/dev/null)"
+assert_contains "Selected mode: joint" <(printf "%s\n" "${attach_output}")
+assert_contains "Persisted mode metadata to .agent-source." <(printf "%s\n" "${attach_output}")
+assert_contains "Joint mode selected; leaving root AGENTS.md untouched." <(printf "%s\n" "${attach_output}")
+assert_file "${target}/.agent-source"
+assert_contains "mode=joint" "${target}/.agent-source"
+assert_contains "policy_source=${ROOT_DIR}/AGENTS.md" "${target}/.agent-source"
+assert_contains "skills_source=${ROOT_DIR}/docs/ai/skills" "${target}/.agent-source"
+assert_file "${target}/.trae/skills/caveman/SKILL.md"
+assert_not_file "${target}/AGENTS.md"
+[[ ! -d "${target}/.cursor/skills" ]] || fail "unexpected cursor adapter for joint trae mode"
+
+attach_output="$(bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --ide cursor)"
+assert_contains "Using persisted mode: joint" <(printf "%s\n" "${attach_output}")
+assert_file "${target}/.cursor/skills/caveman/SKILL.md"
+
+inspect_output="$(bash "${ROOT_DIR}/scripts/inspect_attach_target.sh" "${target}")"
+assert_contains "Policy file: none" <(printf "%s\n" "${inspect_output}")
+assert_contains "Agent integration mode: joint" <(printf "%s\n" "${inspect_output}")
+assert_contains "- .agent-source" <(printf "%s\n" "${inspect_output}")
+assert_contains "- .cursor/skills/" <(printf "%s\n" "${inspect_output}")
+assert_contains "- .trae/skills/" <(printf "%s\n" "${inspect_output}")
+
+rm -rf "${target}"
+attach_output="$(bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --mode personal --ide both)"
+assert_contains "Using requested mode: personal" <(printf "%s\n" "${attach_output}")
+assert_contains "Installed root AGENTS.md for personal mode." <(printf "%s\n" "${attach_output}")
+assert_file "${target}/AGENTS.md"
+assert_file "${target}/.agent-source"
+assert_contains "mode=personal" "${target}/.agent-source"
+assert_contains "Read \`docs/ai/skills/<skill-name>/SKILL.md\` if it exists." "${target}/AGENTS.md"
 assert_file "${target}/.trae/skills/caveman/SKILL.md"
 assert_file "${target}/.cursor/skills/caveman/SKILL.md"
-assert_contains "No policy files found; copying AGENTS.md and shims." <(printf "%s\n" "${attach_output}")
-assert_contains "Creating Trae adapter." <(printf "%s\n" "${attach_output}")
-assert_contains "Creating Cursor adapter." <(printf "%s\n" "${attach_output}")
-for file_name in "${POLICY_FILES[@]}"; do
-  assert_file "${target}/${file_name}"
-done
-assert_contains "Read \`docs/ai/skills/<skill-name>/SKILL.md\` if it exists." "${target}/AGENTS.md"
-assert_contains "Otherwise read \`.cursor/skills/<skill-name>/SKILL.md\` if it exists." "${target}/AGENTS.md"
-assert_contains "Otherwise read \`.trae/skills/<skill-name>/SKILL.md\` if it exists." "${target}/AGENTS.md"
 
 attach_output="$(bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --ide both)"
-assert_contains "Existing policy file found (AGENTS.md); shims already present." <(printf "%s\n" "${attach_output}")
-assert_contains "Refreshing Trae adapter." <(printf "%s\n" "${attach_output}")
-assert_contains "Refreshing Cursor adapter." <(printf "%s\n" "${attach_output}")
+assert_contains "Using persisted mode: personal" <(printf "%s\n" "${attach_output}")
+assert_contains "Root AGENTS.md already present; kept existing file." <(printf "%s\n" "${attach_output}")
 
 rm -rf "${target}"
 mkdir -p "${target}"
 printf "project-owned\n" > "${target}/AGENTS.md"
-attach_output="$(bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --ide trae)"
-assert_contains "Existing policy file found (AGENTS.md); copying missing shims." <(printf "%s\n" "${attach_output}")
+attach_output="$(bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --mode personal --ide trae)"
+assert_contains "Root AGENTS.md already present; kept existing file." <(printf "%s\n" "${attach_output}")
 assert_contains "project-owned" "${target}/AGENTS.md"
-assert_file "${target}/AGENT.md"
-assert_file "${target}/CLAUDE.md"
-assert_file "${target}/CURSOR.md"
-assert_file "${target}/.cursorrules"
+assert_file "${target}/.agent-source"
 assert_file "${target}/.trae/skills/caveman/SKILL.md"
+assert_not_file "${target}/.cursor/skills/caveman/SKILL.md"
 
-rm -rf "${target}"
-mkdir -p "${target}"
-printf "project-owned\n" > "${target}/CLAUDE.md"
-attach_output="$(bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --ide trae)"
-assert_contains "Existing policy file found (CLAUDE.md); skipped AGENTS/shims." <(printf "%s\n" "${attach_output}")
-assert_file "${target}/CLAUDE.md"
-assert_file "${target}/.trae/skills/caveman/SKILL.md"
-assert_not_file "${target}/AGENTS.md"
-assert_not_file "${target}/AGENT.md"
-assert_not_file "${target}/CURSOR.md"
-assert_not_file "${target}/.cursorrules"
+inspect_output="$(bash "${ROOT_DIR}/scripts/inspect_attach_target.sh" "${target}")"
+assert_contains "Policy file: AGENTS.md" <(printf "%s\n" "${inspect_output}")
+assert_contains "Agent integration mode: personal" <(printf "%s\n" "${inspect_output}")
 
-rm -rf "${target}"
-bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --ide trae >/dev/null
-assert_file "${target}/.trae/skills/caveman/SKILL.md"
-[[ ! -d "${target}/.cursor/skills" ]] || fail "unexpected cursor adapter for --ide trae"
-
-rm -rf "${target}"
-bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --ide cursor >/dev/null
-assert_file "${target}/.cursor/skills/caveman/SKILL.md"
-[[ ! -d "${target}/.trae/skills" ]] || fail "unexpected trae adapter for --ide cursor"
-
-rm -rf "${target}"
-bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --with-trae >/dev/null
-assert_file "${target}/.trae/skills/caveman/SKILL.md"
-[[ ! -d "${target}/.cursor/skills" ]] || fail "unexpected cursor adapter for --with-trae"
-
-rm -rf "${target}"
-bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --with-cursor >/dev/null
-assert_file "${target}/.cursor/skills/caveman/SKILL.md"
-[[ ! -d "${target}/.trae/skills" ]] || fail "unexpected trae adapter for --with-cursor"
-
-rm -rf "${target}"
-attach_output="$(bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --policy never --ide cursor)"
-assert_contains "Policy copy disabled (--policy never)." <(printf "%s\n" "${attach_output}")
-assert_file "${target}/.cursor/skills/caveman/SKILL.md"
-assert_not_file "${target}/AGENTS.md"
-
-assert_exit_nonzero "attach invalid ide" bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --ide nope
-assert_exit_nonzero "attach conflicts (ide + with-trae)" bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --ide both --with-trae
-assert_exit_nonzero "attach invalid policy" bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --policy nope
+assert_exit_nonzero "attach invalid ide" bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --mode personal --ide nope
+assert_exit_nonzero "attach invalid mode" bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --mode nope --ide both
 
 echo "OK"

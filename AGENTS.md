@@ -1,13 +1,26 @@
 # Agent Standard (Single Source Of Truth)
 
 This file is the canonical agent instruction for this repository.
-If another agent-specific file exists (`AGENT.md`, `CLAUDE.md`, `CURSOR.md`, `.cursorrules`), it must defer to this file instead of duplicating rules.
 
 ## Objectives
 
 - Make safe, minimal, high-signal changes.
 - Prefer clarity over cleverness.
 - Keep one source of truth for process and conventions.
+
+## Repo Scope
+
+This repo is intended for:
+
+- Personal projects owned by the repo owner
+- Joint projects where the repo owner is a contributor
+
+It is not intended to act as a universal team policy repo for all contributors.
+
+Integration modes:
+
+- Joint projects use this repo as a non-invasive personal overlay
+- Personal projects may integrate this repo more deeply, but the personal project should still own its root `AGENTS.md`
 
 ## Working Style
 
@@ -57,6 +70,13 @@ Portable protocol:
 5. Apply that skill as task workflow guidance.
 6. Load any companion files referenced by that skill.
 
+Local attach metadata:
+
+- `.agent-source` persists local attach mode and canonical source paths for one target clone
+- `mode=personal|joint`
+- `policy_source=<absolute path to AGENTS.md>`
+- `skills_source=<absolute path to docs/ai/skills>`
+
 ## Default Skill Behavior
 
 - Use intent-based auto-routing by default (not explicit-name-only mode).
@@ -76,8 +96,16 @@ After the clear/safe section is complete, auto-resume caveman mode.
 
 Sync adapter targets from canonical source with:
 
+- `scripts/generate_adapter.sh`
 - `scripts/generate_trae_adapter.sh`
 - `scripts/generate_cursor_adapter.sh`
+
+## Attach Modes
+
+`attach.sh` chooses one mode per target repo clone:
+
+- `joint`: write `.agent-source` and runtime overlays only; leave root `AGENTS.md` untouched
+- `personal`: write `.agent-source`, runtime overlays, and install root `AGENTS.md` only when absent
 
 ## Priority Order
 
@@ -86,4 +114,3 @@ When instructions conflict, follow this order:
 1. Direct user request
 2. Safety and non-destructive behavior
 3. This file (`AGENTS.md`)
-4. Tool-specific adapter files (`AGENT.md`, `CLAUDE.md`, `CURSOR.md`, `.cursorrules`)
