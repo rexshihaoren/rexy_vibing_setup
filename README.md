@@ -79,6 +79,11 @@ If the target repo has no persisted mode yet, `attach.sh` prompts once for:
 
 Then it stores that choice in `.agent-source` for future runs.
 
+Later reruns behave like update:
+
+- rerun without `--mode` to keep persisted mode
+- rerun with `--mode personal|joint` to replace persisted mode
+
 Only Trae:
 
 ```bash
@@ -109,6 +114,7 @@ Default `attach.sh` behavior:
 - In `joint` mode, leave root `AGENTS.md` untouched
 - In `personal` mode, install root `AGENTS.md` only when absent
 - Generate or refresh requested runtime adapters
+- Reuse persisted mode on rerun unless `--mode` is supplied
 
 - `.trae/skills/`
 - `.cursor/skills/`
@@ -118,8 +124,8 @@ These adapter directories should be ignored by git and not edited manually.
 
 Longer-term direction:
 
-- Joint projects should default to review-first, non-invasive overlay behavior
-- Personal projects should support deeper integration without replacing the project's ownership of `AGENTS.md`
+- Joint projects use fast, non-invasive overlay behavior
+- Personal projects support deeper integration without replacing the project's ownership of `AGENTS.md`
 
 ## Update Flow
 
@@ -136,10 +142,10 @@ Re-attach into any project you want refreshed:
 ~/rexy_vibing_setup/scripts/attach.sh /absolute/path/to/target-repo --ide both
 ```
 
-To skip policy-file copy entirely:
+Change persisted mode during an update:
 
 ```bash
-~/rexy_vibing_setup/scripts/attach.sh /absolute/path/to/target-repo --ide both --policy never
+~/rexy_vibing_setup/scripts/attach.sh /absolute/path/to/target-repo --mode joint --ide both
 ```
 
 ## Direct Generator Usage

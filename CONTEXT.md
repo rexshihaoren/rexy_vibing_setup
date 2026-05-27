@@ -16,6 +16,10 @@ _Avoid_: external policy authority, repo takeover
 Local runtime files and setup that support one contributor's workflow without changing project-owned canonical policy.
 _Avoid_: project standard, shared team policy
 
+**Persisted mode**:
+The locally stored attach choice in `.agent-source` that `attach.sh` reuses until a new `--mode` is supplied.
+_Avoid_: inferred mode, one-time prompt only
+
 **Project-owned policy**:
 The target repository's own root `AGENTS.md` and project-specific instructions.
 _Avoid_: imported base layer, overlay metadata
@@ -25,6 +29,7 @@ _Avoid_: imported base layer, overlay metadata
 - **Joint project mode** uses a **Personal overlay** and avoids replacing **Project-owned policy**
 - **Personal project mode** may import this repo as a base layer, but the target repo still owns **Project-owned policy**
 - A **Personal overlay** supports one contributor's workflow and does not imply team-wide adoption
+- A **Persisted mode** controls how later attach updates behave for one local target clone
 
 ## Example dialogue
 
@@ -34,3 +39,4 @@ _Avoid_: imported base layer, overlay metadata
 ## Flagged ambiguities
 
 - "canonical" was used to mean both this repo's reusable base and the target repo's root policy — resolved: the target repo still owns **Project-owned policy**.
+- "update" could mean keep current mode or replace it — resolved: rerun without `--mode` keeps **Persisted mode**; rerun with `--mode` updates it.

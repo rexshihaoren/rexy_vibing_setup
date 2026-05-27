@@ -76,6 +76,8 @@ Local attach metadata:
 - `mode=personal|joint`
 - `policy_source=<absolute path to AGENTS.md>`
 - `skills_source=<absolute path to docs/ai/skills>`
+- rerun `attach.sh` without `--mode` to keep persisted mode
+- rerun `attach.sh --mode personal|joint` to update persisted mode
 
 ## Default Skill Behavior
 
@@ -106,6 +108,7 @@ Sync adapter targets from canonical source with:
 
 - `joint`: write `.agent-source` and runtime overlays only; leave root `AGENTS.md` untouched
 - `personal`: write `.agent-source`, runtime overlays, and install root `AGENTS.md` only when absent
+- later reruns reuse `.agent-source` unless a new `--mode` is supplied
 
 ## Priority Order
 
