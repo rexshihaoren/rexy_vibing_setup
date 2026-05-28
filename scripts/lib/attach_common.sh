@@ -2,6 +2,12 @@
 
 AGENT_POLICY_FILE="AGENTS.md"
 AGENT_SOURCE_FILE=".agent-source"
+LEGACY_AGENT_FILE_PATHS=(
+  AGENT.md
+  CLAUDE.md
+  CURSOR.md
+  .cursorrules
+)
 AGENT_SIGNAL_PATHS=(
   AGENTS.md
   .agent-source
@@ -64,13 +70,82 @@ write_agent_source() {
   local mode="$2"
   local policy_source="$3"
   local skills_source="$4"
+  local managed_paths="$5"
   local source_file="${target_root}/${AGENT_SOURCE_FILE}"
 
   cat > "${source_file}" <<EOF
 mode=${mode}
 policy_source=${policy_source}
 skills_source=${skills_source}
+managed_paths=${managed_paths}
 EOF
+}
+
+managed_paths_contains() {
+  local managed_paths="${1:-}"
+  local needle="$2"
+  local path
+  local old_ifs="${IFS}"
+
+  IFS=':'
+  for path in ${managed_paths}; do
+    if [[ "${path}" == "${needle}" ]]; then
+      IFS="${old_ifs}"
+      return 0
+    fi
+  done
+  IFS="${old_ifs}"
+  return 1
+}
+
+append_managed_path() {
+  local managed_paths="${1:-}"
+  local path="$2"
+
+  if [[ -z "${managed_paths}" ]]; then
+    echo "${path}"
+    return 0
+  fi
+
+  if managed_paths_contains "${managed_paths}" "${path}"; then
+    echo "${managed_paths}"
+    return 0
+  fi
+
+  echo "${managed_paths}:${path}"
+}
+
+collect_managed_paths() {
+  local target_root="$1"
+  local managed_paths
+  local path
+  local old_ifs="${IFS}"
+
+  if ! managed_paths="$(read_agent_source_field "${target_root}" managed_paths)"; then
+    return 1
+  fi
+
+  IFS=':'
+  for path in ${managed_paths}; do
+    [[ -n "${path}" ]] || continue
+    if [[ -d "${target_root}/${path}" ]]; then
+      echo "- ${path}/"
+    else
+      echo "- ${path}"
+    fi
+  done
+  IFS="${old_ifs}"
+}
+
+collect_legacy_agent_files() {
+  local target_root="$1"
+  local path
+
+  for path in "${LEGACY_AGENT_FILE_PATHS[@]}"; do
+    if [[ -e "${target_root}/${path}" ]]; then
+      echo "${path}"
+    fi
+  done
 }
 
 ensure_local_exclude_patterns() {

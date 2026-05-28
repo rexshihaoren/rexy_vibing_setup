@@ -109,12 +109,13 @@ Inspect a target repo before attaching:
 
 Default `attach.sh` behavior:
 
-- Persist `.agent-source` with `mode`, `policy_source`, and `skills_source`
+- Persist `.agent-source` with `mode`, `policy_source`, `skills_source`, and tracked `managed_paths`
 - Add local ignore entries to `.git/info/exclude` when the target is a git repo
 - Abort if the target resolves to this setup repo itself
 - In `joint` mode, leave root `AGENTS.md` untouched
 - In `personal` mode, install root `AGENTS.md` only when absent
 - Generate or refresh requested runtime adapters
+- Detect ambiguous legacy files like `AGENT.md` and `CLAUDE.md`; ask before deleting in interactive runs and warn otherwise
 - Reuse persisted mode on rerun unless `--mode` is supplied
 
 - `.trae/skills/`

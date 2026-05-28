@@ -27,6 +27,13 @@ else
   echo "Agent integration mode: none"
 fi
 
+if managed_paths="$(collect_managed_paths "${TARGET_ROOT}")"; then
+  echo "Managed paths tracked by this setup:"
+  printf "%s\n" "${managed_paths}"
+else
+  echo "Managed paths tracked by this setup: none"
+fi
+
 signals="$(collect_agent_signals "${TARGET_ROOT}")"
 if [[ -n "${signals}" ]]; then
   echo "Agent-aware signals:"

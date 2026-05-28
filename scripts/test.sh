@@ -27,6 +27,14 @@ assert_contains() {
   grep -F -- "${needle}" "${path}" >/dev/null 2>&1 || fail "expected '${needle}' in ${path}"
 }
 
+assert_not_contains() {
+  local needle="$1"
+  local path="$2"
+  if grep -F -- "${needle}" "${path}" >/dev/null 2>&1; then
+    fail "did not expect '${needle}' in ${path}"
+  fi
+}
+
 assert_exit_nonzero() {
   local name="$1"
   shift
@@ -88,6 +96,7 @@ assert_file "${target}/.agent-source"
 assert_contains "mode=joint" "${target}/.agent-source"
 assert_contains "policy_source=${ROOT_DIR}/AGENTS.md" "${target}/.agent-source"
 assert_contains "skills_source=${ROOT_DIR}/docs/ai/skills" "${target}/.agent-source"
+assert_contains "managed_paths=.agent-source:.trae/skills" "${target}/.agent-source"
 assert_file "${target}/.trae/skills/caveman/SKILL.md"
 assert_not_file "${target}/AGENTS.md"
 [[ ! -d "${target}/.cursor/skills" ]] || fail "unexpected cursor adapter for joint trae mode"
@@ -95,10 +104,13 @@ assert_not_file "${target}/AGENTS.md"
 attach_output="$(bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --ide cursor)"
 assert_contains "Using persisted mode: joint" <(printf "%s\n" "${attach_output}")
 assert_file "${target}/.cursor/skills/caveman/SKILL.md"
+assert_contains "managed_paths=.agent-source:.trae/skills:.cursor/skills" "${target}/.agent-source"
 
 inspect_output="$(bash "${ROOT_DIR}/scripts/inspect_attach_target.sh" "${target}")"
 assert_contains "Policy file: none" <(printf "%s\n" "${inspect_output}")
 assert_contains "Agent integration mode: joint" <(printf "%s\n" "${inspect_output}")
+assert_contains "Managed paths tracked by this setup:" <(printf "%s\n" "${inspect_output}")
+assert_contains "- .agent-source" <(printf "%s\n" "${inspect_output}")
 assert_contains "- .agent-source" <(printf "%s\n" "${inspect_output}")
 assert_contains "- .cursor/skills/" <(printf "%s\n" "${inspect_output}")
 assert_contains "- .trae/skills/" <(printf "%s\n" "${inspect_output}")
@@ -110,6 +122,7 @@ assert_contains "Installed root AGENTS.md for personal mode." <(printf "%s\n" "$
 assert_file "${target}/AGENTS.md"
 assert_file "${target}/.agent-source"
 assert_contains "mode=personal" "${target}/.agent-source"
+assert_contains "managed_paths=.agent-source:AGENTS.md:.trae/skills:.cursor/skills" "${target}/.agent-source"
 assert_contains "Read \`docs/ai/skills/<skill-name>/SKILL.md\` if it exists." "${target}/AGENTS.md"
 assert_file "${target}/.trae/skills/caveman/SKILL.md"
 assert_file "${target}/.cursor/skills/caveman/SKILL.md"
@@ -125,12 +138,77 @@ attach_output="$(bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --mode persona
 assert_contains "Root AGENTS.md already present; kept existing file." <(printf "%s\n" "${attach_output}")
 assert_contains "project-owned" "${target}/AGENTS.md"
 assert_file "${target}/.agent-source"
+assert_contains "managed_paths=.agent-source:.trae/skills" "${target}/.agent-source"
 assert_file "${target}/.trae/skills/caveman/SKILL.md"
 assert_not_file "${target}/.cursor/skills/caveman/SKILL.md"
 
 inspect_output="$(bash "${ROOT_DIR}/scripts/inspect_attach_target.sh" "${target}")"
 assert_contains "Policy file: AGENTS.md" <(printf "%s\n" "${inspect_output}")
 assert_contains "Agent integration mode: personal" <(printf "%s\n" "${inspect_output}")
+
+rm -rf "${target}"
+mkdir -p "${target}"
+printf "legacy agent\n" > "${target}/AGENT.md"
+printf "legacy claude\n" > "${target}/CLAUDE.md"
+attach_output="$(bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --mode joint --ide trae 2>&1)"
+assert_contains "Legacy agent files detected:" <(printf "%s\n" "${attach_output}")
+assert_contains "- AGENT.md" <(printf "%s\n" "${attach_output}")
+assert_contains "- CLAUDE.md" <(printf "%s\n" "${attach_output}")
+assert_contains "Non-interactive run; kept legacy agent files." <(printf "%s\n" "${attach_output}")
+assert_file "${target}/AGENT.md"
+assert_file "${target}/CLAUDE.md"
+
+interactive_output="${tmp}/interactive-attach-output.txt"
+rm -rf "${target}"
+mkdir -p "${target}"
+printf "legacy agent\n" > "${target}/AGENT.md"
+printf "legacy claude\n" > "${target}/CLAUDE.md"
+python3 - <<'PY' "${ROOT_DIR}" "${target}" > "${interactive_output}"
+import os
+import pty
+import select
+import sys
+
+root = sys.argv[1]
+target = sys.argv[2]
+cmd = ["bash", f"{root}/scripts/attach.sh", target, "--mode", "joint", "--ide", "trae"]
+
+pid, fd = pty.fork()
+if pid == 0:
+    os.execvp(cmd[0], cmd)
+
+output = bytearray()
+sent_confirm = False
+
+while True:
+    rlist, _, _ = select.select([fd], [], [], 5.0)
+    if not rlist:
+        break
+    try:
+        data = os.read(fd, 4096)
+    except OSError:
+        break
+    if not data:
+        break
+    output += data
+    if not sent_confirm and b"Delete these legacy agent files? [y/N]:" in output:
+        os.write(fd, b"y\n")
+        sent_confirm = True
+
+_, status = os.waitpid(pid, 0)
+exit_code = os.waitstatus_to_exitcode(status)
+
+sys.stdout.write(output.decode(errors="replace"))
+sys.stdout.write(f"\nEXIT={exit_code}\n")
+sys.stdout.write(f"PROMPT_SEEN={'yes' if sent_confirm else 'no'}\n")
+PY
+assert_contains "Legacy agent files detected:" "${interactive_output}"
+assert_contains "Delete these legacy agent files? [y/N]:" "${interactive_output}"
+assert_contains "Deleted legacy agent files." "${interactive_output}"
+assert_contains "EXIT=0" "${interactive_output}"
+assert_contains "PROMPT_SEEN=yes" "${interactive_output}"
+assert_not_file "${target}/AGENT.md"
+assert_not_file "${target}/CLAUDE.md"
 
 self_attach_output="${tmp}/self-attach-output.txt"
 set +e
