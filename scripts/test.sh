@@ -132,6 +132,14 @@ inspect_output="$(bash "${ROOT_DIR}/scripts/inspect_attach_target.sh" "${target}
 assert_contains "Policy file: AGENTS.md" <(printf "%s\n" "${inspect_output}")
 assert_contains "Agent integration mode: personal" <(printf "%s\n" "${inspect_output}")
 
+self_attach_output="${tmp}/self-attach-output.txt"
+set +e
+bash "${ROOT_DIR}/scripts/attach.sh" "${ROOT_DIR}" --mode joint --ide trae >"${self_attach_output}" 2>&1
+self_attach_code=$?
+set -e
+[[ "${self_attach_code}" -ne 0 ]] || fail "expected self-attach to fail"
+assert_contains "Target repo resolves to this setup repo; aborting self-attach." "${self_attach_output}"
+
 assert_exit_nonzero "attach invalid ide" bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --mode personal --ide nope
 assert_exit_nonzero "attach invalid mode" bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --mode nope --ide both
 

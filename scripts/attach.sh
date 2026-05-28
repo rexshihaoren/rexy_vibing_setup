@@ -75,6 +75,11 @@ require_cmd rsync
 
 TARGET_ROOT="$(resolve_target_root "${TARGET_PATH}")"
 
+if [[ "${TARGET_ROOT}" == "${CANON_ROOT}" ]]; then
+  echo "Target repo resolves to this setup repo; aborting self-attach." >&2
+  exit 1
+fi
+
 prompt_for_mode() {
   local selected_mode
   while true; do

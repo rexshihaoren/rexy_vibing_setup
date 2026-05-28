@@ -111,6 +111,7 @@ Default `attach.sh` behavior:
 
 - Persist `.agent-source` with `mode`, `policy_source`, and `skills_source`
 - Add local ignore entries to `.git/info/exclude` when the target is a git repo
+- Abort if the target resolves to this setup repo itself
 - In `joint` mode, leave root `AGENTS.md` untouched
 - In `personal` mode, install root `AGENTS.md` only when absent
 - Generate or refresh requested runtime adapters
