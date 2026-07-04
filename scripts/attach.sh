@@ -2,11 +2,11 @@
 set -euo pipefail
 
 usage() {
-  echo "Usage: $0 <target-repo-path> [--mode personal|joint] [--ide trae|cursor|both]"
+  echo "Usage: $0 <target-repo-path> [--mode personal|joint] [--ide trae|cursor|codex|both]"
   echo ""
   echo "Options:"
   echo "  --mode MODE              Integration mode; if omitted, prompt once and persist locally"
-  echo "  --ide trae|cursor|both   Which adapters to generate (default: both)"
+  echo "  --ide trae|cursor|codex|both   Which adapters to generate (default: both)"
 }
 
 require_cmd() {
@@ -136,7 +136,7 @@ mark_managed_path() {
 preserve_previously_managed_paths() {
   local path
 
-  for path in AGENTS.md .trae/skills .cursor/skills; do
+  for path in AGENTS.md .agents/skills .trae/skills .cursor/skills; do
     if managed_paths_contains "${PREVIOUS_MANAGED_PATHS}" "${path}" && [[ -e "${TARGET_ROOT}/${path}" ]]; then
       mark_managed_path "${path}"
     fi
@@ -188,6 +188,16 @@ sync_cursor_adapter() {
   fi
   bash "${CANON_ROOT}/scripts/generate_cursor_adapter.sh" --target "${TARGET_ROOT}"
   mark_managed_path ".cursor/skills"
+}
+
+sync_codex_adapter() {
+  if [[ -d "${TARGET_ROOT}/.agents/skills" ]]; then
+    echo "Refreshing Codex adapter."
+  else
+    echo "Creating Codex adapter."
+  fi
+  bash "${CANON_ROOT}/scripts/generate_codex_adapter.sh" --target "${TARGET_ROOT}"
+  mark_managed_path ".agents/skills"
 }
 
 handle_legacy_agent_files() {
@@ -253,12 +263,16 @@ case "${IDE}" in
   cursor)
     sync_cursor_adapter
     ;;
+  codex)
+    sync_codex_adapter
+    ;;
   both)
+    sync_codex_adapter
     sync_trae_adapter
     sync_cursor_adapter
     ;;
   *)
-    echo "Invalid --ide value: ${IDE} (expected trae|cursor|both)" >&2
+    echo "Invalid --ide value: ${IDE} (expected trae|cursor|codex|both)" >&2
     exit 1
     ;;
 esac

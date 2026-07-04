@@ -44,6 +44,7 @@ This repo stores reusable skills in a model-agnostic canonical location:
 
 Runtime adapters may mirror from canonical source, for example:
 
+- Codex runtime path: `.agents/skills/`
 - Trae runtime path: `.trae/skills/`
 - Cursor runtime path: `.cursor/skills/`
 
@@ -65,10 +66,11 @@ Portable protocol:
 
 1. Resolve requested skill from user intent or explicit name.
 2. Read `docs/ai/skills/<skill-name>/SKILL.md` if it exists.
-3. Otherwise read `.cursor/skills/<skill-name>/SKILL.md` if it exists.
-4. Otherwise read `.trae/skills/<skill-name>/SKILL.md` if it exists.
-5. Apply that skill as task workflow guidance.
-6. Load any companion files referenced by that skill.
+3. Otherwise read `.agents/skills/<skill-name>/SKILL.md` if it exists.
+4. Otherwise read `.cursor/skills/<skill-name>/SKILL.md` if it exists.
+5. Otherwise read `.trae/skills/<skill-name>/SKILL.md` if it exists.
+6. Apply that skill as task workflow guidance.
+7. Load any companion files referenced by that skill.
 
 Local attach metadata:
 
@@ -99,6 +101,7 @@ After the clear/safe section is complete, auto-resume caveman mode.
 Sync adapter targets from canonical source with:
 
 - `scripts/generate_adapter.sh`
+- `scripts/generate_codex_adapter.sh`
 - `scripts/generate_trae_adapter.sh`
 - `scripts/generate_cursor_adapter.sh`
 
