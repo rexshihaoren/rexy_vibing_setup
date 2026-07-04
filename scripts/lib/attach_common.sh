@@ -11,6 +11,7 @@ LEGACY_AGENT_FILE_PATHS=(
 AGENT_SIGNAL_PATHS=(
   AGENTS.md
   .agent-source
+  .agents/skills
   docs/ai/skills
   .cursor/skills
   .trae/skills
@@ -160,7 +161,7 @@ ensure_local_exclude_patterns() {
   mkdir -p "$(dirname "${exclude_file}")"
   touch "${exclude_file}"
 
-  for pattern in ".agent-source" ".cursor/" ".trae/"; do
+  for pattern in ".agent-source" ".agents/" ".cursor/" ".trae/"; do
     if ! grep -Fxq -- "${pattern}" "${exclude_file}"; then
       echo "${pattern}" >> "${exclude_file}"
     fi

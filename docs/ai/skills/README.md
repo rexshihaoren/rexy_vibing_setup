@@ -35,10 +35,12 @@ This directory remains the canonical skill content location.
 ## Adapter Targets
 
 - Canonical source: `docs/ai/skills/`
+- Codex runtime target: `.agents/skills/`
 - Trae runtime target: `.trae/skills/`
 - Cursor runtime target: `.cursor/skills/`
 
 Use these scripts to refresh runtime adapters from canonical source:
 
+- `scripts/generate_codex_adapter.sh`
 - `scripts/generate_trae_adapter.sh`
 - `scripts/generate_cursor_adapter.sh`

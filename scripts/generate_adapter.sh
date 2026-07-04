@@ -2,15 +2,17 @@
 set -euo pipefail
 
 usage() {
-  echo "Usage: $0 --runtime trae|cursor [--target <repo-path>]"
+  echo "Usage: $0 --runtime trae|cursor|codex [--target <repo-path>]"
   echo ""
   echo "Default behavior (no --target): generate adapter into this repo:"
   echo "  trae   -> ./.trae/skills"
   echo "  cursor -> ./.cursor/skills"
+  echo "  codex  -> ./.agents/skills"
   echo ""
   echo "With --target: generate adapter into target repo:"
   echo "  trae   -> <target>/.trae/skills"
   echo "  cursor -> <target>/.cursor/skills"
+  echo "  codex  -> <target>/.agents/skills"
 }
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -70,8 +72,13 @@ case "${RUNTIME}" in
     TARGET_DIR="${TARGET_ROOT}/.cursor/skills"
     REFRESH_COMMAND="scripts/generate_cursor_adapter.sh --target <repo>"
     ;;
+  codex)
+    RUNTIME_LABEL="Codex"
+    TARGET_DIR="${TARGET_ROOT}/.agents/skills"
+    REFRESH_COMMAND="scripts/generate_codex_adapter.sh --target <repo>"
+    ;;
   *)
-    echo "Invalid --runtime value: ${RUNTIME} (expected trae|cursor)" >&2
+    echo "Invalid --runtime value: ${RUNTIME} (expected trae|cursor|codex)" >&2
     exit 1
     ;;
 esac
