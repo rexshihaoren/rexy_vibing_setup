@@ -67,6 +67,15 @@ Keep one canonical clone on each machine:
 git clone https://github.com/rexshihaoren/rexy_vibing_setup ~/rexy_vibing_setup
 ```
 
+If you work inside this setup repo directly, generate the runtime adapter your agent expects:
+
+```bash
+cd ~/rexy_vibing_setup
+./scripts/generate_codex_adapter.sh
+```
+
+Codex discovers repo-local skills from `.agents/skills/`. The canonical source remains `docs/ai/skills/`; `.agents/skills/`, `.cursor/skills/`, and `.trae/skills/` are generated adapters.
+
 Attach into any project:
 
 ```bash
@@ -164,6 +173,9 @@ Change persisted mode during an update:
 If you want to run generators directly:
 
 ```bash
+./scripts/generate_codex_adapter.sh
+./scripts/generate_trae_adapter.sh
+./scripts/generate_cursor_adapter.sh
 ./scripts/generate_adapter.sh --runtime trae --target /absolute/path/to/target-repo
 ./scripts/generate_adapter.sh --runtime cursor --target /absolute/path/to/target-repo
 ./scripts/generate_adapter.sh --runtime codex --target /absolute/path/to/target-repo

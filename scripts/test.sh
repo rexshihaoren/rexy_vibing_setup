@@ -97,6 +97,7 @@ assert_contains "scripts/generate_codex_adapter.sh --target <repo>" "${target}/.
 rm -rf "${target}"
 attach_output="$(bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --mode joint --ide codex)"
 assert_contains "Using requested mode: joint" <(printf "%s\n" "${attach_output}")
+assert_contains "Generated adapters: codex" <(printf "%s\n" "${attach_output}")
 assert_file "${target}/.agent-source"
 assert_contains "managed_paths=.agent-source:.agents/skills" "${target}/.agent-source"
 assert_dir "${target}/.agents/skills"
@@ -112,6 +113,7 @@ attach_output="$(printf "joint\n" | bash "${ROOT_DIR}/scripts/attach.sh" "${targ
 assert_contains "Selected mode: joint" <(printf "%s\n" "${attach_output}")
 assert_contains "Persisted mode metadata to .agent-source." <(printf "%s\n" "${attach_output}")
 assert_contains "Joint mode selected; leaving root AGENTS.md untouched." <(printf "%s\n" "${attach_output}")
+assert_contains "Generated adapters: trae" <(printf "%s\n" "${attach_output}")
 assert_file "${target}/.agent-source"
 assert_contains "mode=joint" "${target}/.agent-source"
 assert_contains "policy_source=${ROOT_DIR}/AGENTS.md" "${target}/.agent-source"
@@ -139,6 +141,7 @@ rm -rf "${target}"
 attach_output="$(bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --mode personal --ide both)"
 assert_contains "Using requested mode: personal" <(printf "%s\n" "${attach_output}")
 assert_contains "Installed root AGENTS.md for personal mode." <(printf "%s\n" "${attach_output}")
+assert_contains "Generated adapters: codex, trae, cursor" <(printf "%s\n" "${attach_output}")
 assert_file "${target}/AGENTS.md"
 assert_file "${target}/.agent-source"
 assert_contains "mode=personal" "${target}/.agent-source"

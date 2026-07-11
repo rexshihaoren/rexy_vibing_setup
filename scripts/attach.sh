@@ -200,6 +200,20 @@ sync_codex_adapter() {
   mark_managed_path ".agents/skills"
 }
 
+generated_adapters_summary() {
+  case "$1" in
+    trae|cursor|codex)
+      echo "$1"
+      ;;
+    both)
+      echo "codex, trae, cursor"
+      ;;
+    *)
+      echo "$1"
+      ;;
+  esac
+}
+
 handle_legacy_agent_files() {
   local legacy_files="$1"
   local answer
@@ -284,4 +298,4 @@ echo "Persisted mode metadata to .agent-source."
 echo "Attach complete."
 echo "Target: ${TARGET_ROOT}"
 echo "Mode: ${MODE}"
-echo "Generated: ${IDE}"
+echo "Generated adapters: $(generated_adapters_summary "${IDE}")"
