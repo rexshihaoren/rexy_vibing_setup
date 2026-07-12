@@ -1,0 +1,10 @@
+---
+description: Follow the repo operating loop for non-trivial work.
+globs: ["**/*"]
+alwaysApply: true
+---
+
+- Understand first, then edit.
+- Prefer small, reversible changes.
+- Reuse existing repo skills before inventing new prompts.
+- Verify work with focused tests or checks before declaring completion.

@@ -58,6 +58,16 @@ Use these skills when relevant:
 - `zoom-out`
 - `improve-codebase-architecture`
 
+## Runtime Rule Files
+
+Repo-local runtime rule files may exist for IDE-specific steering:
+
+- `.cursor/rules/`
+- `.trae/rules/`
+
+Keep them concise and aligned with `AGENTS.md`.
+Do not treat them as canonical replacements for `AGENTS.md`.
+
 ## Skill Portability
 
 These skills are intended to work regardless of model family (Codex, DeepSeek, Gemini, Claude) by using a neutral prompt contract.

@@ -186,6 +186,15 @@ If you want to run generators directly:
 
 Edit skills only in `docs/ai/skills/`. Agents should prefer that canonical path first, then fall back to `.agents/skills/`, `.cursor/skills/`, or `.trae/skills/` only when the canonical path is absent. Adapters are generated output.
 
+## Optional IDE Rule Files
+
+This repo may also include small repo-local runtime rules for IDE-specific steering:
+
+- `.cursor/rules/`
+- `.trae/rules/`
+
+These are supporting overlays only. `AGENTS.md` remains the canonical policy source.
+
 ## Credits
 
 This setup ports and adapts skills from Matt Pocock's repository:

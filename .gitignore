@@ -1,3 +1,7 @@
-.trae/
-.cursor/
+.trae/*
+!.trae/rules/
+!.trae/rules/**
+.cursor/*
+!.cursor/rules/
+!.cursor/rules/**
 .agents/

@@ -1,0 +1,9 @@
+---
+description: Validate behavior before handoff.
+globs: ["**/*"]
+alwaysApply: true
+---
+
+- Run the smallest relevant verification for changed files.
+- Do not claim completion from code edits alone.
+- Surface residual risks and gaps clearly.
