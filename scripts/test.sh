@@ -35,6 +35,14 @@ assert_not_contains() {
   fi
 }
 
+assert_branch() {
+  local expected="$1"
+  local path="$2"
+  local actual
+  actual="$(git -C "${path}" branch --show-current)"
+  [[ "${actual}" == "${expected}" ]] || fail "expected branch '${expected}' in ${path}, got '${actual}'"
+}
+
 assert_exit_nonzero() {
   local name="$1"
   shift
@@ -56,6 +64,7 @@ assert_file "${ROOT_DIR}/docs/ai/incubator/README.md"
 assert_file "${ROOT_DIR}/docs/ai/incubator/loops/github-issue-hourly/README.md"
 assert_file "${ROOT_DIR}/docs/ai/incubator/loops/github-issue-hourly/issue-state-machine.md"
 assert_file "${ROOT_DIR}/docs/ai/incubator/loops/github-issue-hourly/clarification-comment.md"
+assert_file "${ROOT_DIR}/docs/ai/incubator/loops/github-issue-hourly/branching-model.md"
 assert_file "${ROOT_DIR}/.cursor/rules/agent-loop.mdc"
 assert_file "${ROOT_DIR}/.cursor/rules/review-and-verify.mdc"
 assert_file "${ROOT_DIR}/.cursor/rules/safety-guardrails.mdc"
@@ -64,6 +73,7 @@ assert_file "${ROOT_DIR}/.trae/rules/review-and-verify.md"
 assert_file "${ROOT_DIR}/.trae/rules/safety-guardrails.md"
 assert_contains "Runtime Rule Files" "${ROOT_DIR}/AGENTS.md"
 assert_contains "Optional IDE Rule Files" "${ROOT_DIR}/README.md"
+assert_contains "Parked requirement: Trae Cloud execution tracking lives in issue \`#8\`." "${ROOT_DIR}/docs/ai/incubator/loops/github-issue-hourly/README.md"
 assert_contains "Read \`docs/ai/skills/<skill-name>/SKILL.md\` if it exists." "${ROOT_DIR}/AGENTS.md"
 assert_contains "Otherwise read \`.agents/skills/<skill-name>/SKILL.md\` if it exists." "${ROOT_DIR}/AGENTS.md"
 assert_contains "Otherwise read \`.cursor/skills/<skill-name>/SKILL.md\` if it exists." "${ROOT_DIR}/AGENTS.md"
@@ -256,5 +266,19 @@ assert_contains "Target repo resolves to this setup repo; aborting self-attach."
 
 assert_exit_nonzero "attach invalid ide" bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --mode personal --ide nope
 assert_exit_nonzero "attach invalid mode" bash "${ROOT_DIR}/scripts/attach.sh" "${target}" --mode nope --ide both
+
+loop_repo="${tmp}/loop-repo"
+loop_worktree="${tmp}/loop-worktree"
+mkdir -p "${loop_repo}"
+git -C "${loop_repo}" init -b main >/dev/null 2>&1
+git -C "${loop_repo}" config user.name "Test User"
+git -C "${loop_repo}" config user.email "test@example.com"
+printf "seed\n" > "${loop_repo}/README.md"
+git -C "${loop_repo}" add README.md
+git -C "${loop_repo}" commit -m "seed" >/dev/null 2>&1
+bash "${ROOT_DIR}/scripts/loop_issue_worktree.sh" --repo "${loop_repo}" --issue 5 --path "${loop_worktree}" >/dev/null
+assert_dir "${loop_worktree}"
+assert_branch "issue-5" "${loop_worktree}"
+assert_contains "seed" "${loop_worktree}/README.md"
 
 echo "OK"

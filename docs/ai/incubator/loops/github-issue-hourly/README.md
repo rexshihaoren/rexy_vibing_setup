@@ -8,6 +8,12 @@ Purpose:
 
 This is a branch-local POC, not a promoted reusable skill.
 
+## Active Constraints
+
+- each actionable issue gets a separate branch and worktree from `main`
+- clarification-only issues stay in comment-only mode until they become eligible
+- Parked requirement: Trae Cloud execution tracking lives in issue `#8`.
+
 ## First Run Status
 
 - issue `#1`: clarification requested before implementation
