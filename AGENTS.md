@@ -58,6 +58,25 @@ Use these skills when relevant:
 - `zoom-out`
 - `improve-codebase-architecture`
 
+## Loops
+
+This repo stores reusable agent loops in a model-agnostic canonical location:
+
+- `docs/ai/loops/`
+
+A loop is a repeatable runbook (`README.md` plus optional companion scripts).
+See `docs/ai/loops/README.md` for the loop contract.
+
+## Incubator
+
+Skills and loops incubate in `docs/ai/incubator/` before promotion:
+
+- `skills/<name>/` and `loops/<name>/`, each with a `RUNS.md` validation log
+- promote at >=3 `worked` runs; archive at >=3 failed/partial or 30 days idle
+- mark `blocked` (waiting on an external dependency) to suspend the idle rule
+
+See `docs/ai/incubator/README.md` for the full lifecycle.
+
 ## Runtime Rule Files
 
 Repo-local runtime rule files may exist for IDE-specific steering:
