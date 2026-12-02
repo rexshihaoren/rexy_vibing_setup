@@ -39,6 +39,13 @@ Record reviews the same way:
 - YYYY-MM-DD | review | <promote|extend|archive> + reason
 ```
 
+Mark an artifact `blocked` when it is waiting on an external dependency, and link
+the blocker. Blocked artifacts do not decay:
+
+```
+- YYYY-MM-DD | blocked | waiting on #<issue>
+```
+
 ## Lifecycle
 
 1. **Incubate** — add the artifact under `skills/<name>/` or `loops/<name>/`
@@ -49,10 +56,10 @@ Record reviews the same way:
    - loop  -> move to `docs/ai/loops/<name>/`
    - `RUNS.md` moves with the artifact as provenance.
 4. **Archive** when the artifact has **>=3 failed/partial runs** OR **no logged
-   use for 30 days**.
+   use for 30 days** while not `blocked`.
    - move to `docs/ai/incubator/archive/<name>/`
-   - a dated `review` entry restarts the stale window, so a blocked artifact
-     stays active as long as it is reviewed.
+   - a `blocked` entry (or a dated `review` entry) restarts the stale window, so
+     an artifact waiting on an external dependency stays active.
 
 ## Promotion Gate
 
