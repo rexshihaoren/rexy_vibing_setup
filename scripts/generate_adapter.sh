@@ -16,7 +16,7 @@ usage() {
 }
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SOURCE_DIR="${ROOT_DIR}/docs/ai/skills"
+SOURCE_DIRS=("${ROOT_DIR}/docs/ai/skills" "${ROOT_DIR}/docs/ai/incubator/skills")
 TARGET_ROOT="${ROOT_DIR}"
 RUNTIME=""
 
@@ -83,31 +83,62 @@ case "${RUNTIME}" in
     ;;
 esac
 
-if [[ ! -d "${SOURCE_DIR}" ]]; then
-  echo "Source directory not found: ${SOURCE_DIR}" >&2
+if [[ ! -d "${SOURCE_DIRS[0]}" ]]; then
+  echo "Source directory not found: ${SOURCE_DIRS[0]}" >&2
   exit 1
 fi
 
 mkdir -p "${TARGET_DIR}"
 
-# Keep target in sync with canonical source, but do not duplicate canonical README.
-rsync -a --delete --exclude "README.md" "${SOURCE_DIR}/" "${TARGET_DIR}/"
+# Create symlinks for each item in every source dir (except README.md).
+# Using absolute paths ensures links work when target repo is outside this setup repo.
+for SOURCE_DIR in "${SOURCE_DIRS[@]}"; do
+  [[ -d "${SOURCE_DIR}" ]] || continue
+  for item in "${SOURCE_DIR}"/*; do
+    [[ -e "$item" ]] || continue
+    name=$(basename "$item")
+    [[ "$name" == "README.md" ]] && continue
+
+    target_item="${TARGET_DIR}/${name}"
+    rm -rf "${target_item}"
+    ln -s "$item" "${target_item}"
+  done
+done
+
+# Remove stale items from target that no longer exist in any source dir.
+for target_item in "${TARGET_DIR}"/*; do
+  [[ -e "$target_item" || -L "$target_item" ]] || continue
+  name=$(basename "$target_item")
+  [[ "$name" == "README.md" ]] && continue
+
+  found=false
+  for SOURCE_DIR in "${SOURCE_DIRS[@]}"; do
+    if [[ -e "${SOURCE_DIR}/${name}" ]]; then
+      found=true
+      break
+    fi
+  done
+  if [[ "${found}" == "false" ]]; then
+    rm -rf "${target_item}"
+  fi
+done
 
 cat > "${TARGET_DIR}/README.md" <<EOF
-# ${RUNTIME_LABEL} Skills Adapter (Generated)
+# ${RUNTIME_LABEL} Skills Adapter (Linked)
 
-This directory is a generated runtime adapter for ${RUNTIME_LABEL}.
-Do not edit files here manually.
+This directory is a runtime adapter for ${RUNTIME_LABEL} using symlinks.
+Do not edit files here manually; edit in canonical source instead.
 
 Canonical source of truth:
 
 - docs/ai/skills/
+- docs/ai/incubator/skills/
 
 To refresh this adapter, run:
 
 - <path-to-rexy_vibing_setup>/${REFRESH_COMMAND}
 EOF
 
-echo "Synced skills:"
-echo "  source: ${SOURCE_DIR}"
+echo "Linked skills:"
+echo "  sources: ${SOURCE_DIRS[*]}"
 echo "  target: ${TARGET_DIR}"

@@ -1,5 +1,6 @@
 ---
 name: writing-plans
+invocation: user-invoked
 description: Turn an approved spec or design into a step-by-step implementation plan. Use after a design/spec is approved, when user says "make a plan", "write the plan", "break this down", or before starting a multi-step task.
 ---
 

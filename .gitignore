@@ -5,3 +5,4 @@
 !.cursor/rules/
 !.cursor/rules/**
 .agents/
+.agent-skill-usage.json

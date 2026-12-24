@@ -161,7 +161,7 @@ ensure_local_exclude_patterns() {
   mkdir -p "$(dirname "${exclude_file}")"
   touch "${exclude_file}"
 
-  for pattern in ".agent-source" ".agents/" ".cursor/" ".trae/"; do
+  for pattern in ".agent-source" ".agent-skill-usage.json" ".agents/" ".cursor/" ".trae/"; do
     if ! grep -Fxq -- "${pattern}" "${exclude_file}"; then
       echo "${pattern}" >> "${exclude_file}"
     fi

@@ -72,7 +72,7 @@ fi
 require_cmd bash
 require_cmd cp
 require_cmd rm
-require_cmd rsync
+require_cmd ln
 
 TARGET_ROOT="$(resolve_target_root "${TARGET_PATH}")"
 PREVIOUS_MANAGED_PATHS=""

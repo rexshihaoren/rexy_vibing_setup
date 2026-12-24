@@ -33,6 +33,13 @@ One line per use:
 - YYYY-MM-DD | worked|partial|failed | <one-line note>
 ```
 
+A `created` entry marks when the artifact was first added. It is **not** a
+validation run and does not count toward the promotion gate:
+
+```
+- YYYY-MM-DD | created | <one-line note>
+```
+
 Record reviews the same way:
 
 ```
@@ -68,6 +75,19 @@ An artifact may be promoted only when it has:
 - **>=3 `worked` runs** in `RUNS.md`, and
 - **no structural rewrite** since the first run, and
 - a `review` entry recording the promote decision.
+
+### Model-invoked skills
+
+A skill whose frontmatter declares `invocation: model-invoked` has an
+additional gate: the >=3 `worked` runs must be **real invocations on real
+tasks**, not creation entries. A `created` entry does not count.
+
+Invocation evidence is tracked in `.agent-skill-usage.json` (see `AGENTS.md`).
+A model-invoked skill qualifies for promotion only when `m >= 3` in that file.
+
+Rationale: model-invoked skills are auto-routed by the agent, so they must earn
+their place in the routing set. User-invoked skills are always explicitly
+requested, so they carry lower routing-cost risk.
 
 ## Related
 

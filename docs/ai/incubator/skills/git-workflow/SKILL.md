@@ -1,5 +1,6 @@
 ---
 name: git-workflow
+invocation: user-invoked
 description: Branch-per-issue git workflow with worktrees, small commits, and PR/merge hygiene. Use when starting issue work, creating branches or worktrees, committing, or opening and merging PRs.
 ---
 

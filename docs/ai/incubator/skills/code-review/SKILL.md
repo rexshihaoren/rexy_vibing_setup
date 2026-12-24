@@ -1,5 +1,6 @@
 ---
 name: code-review
+invocation: model-invoked
 description: Deep review of a diff, branch, or PR before merge. Walk the change, score risk, check quality dimensions, and produce actionable findings. Use when user says "review this", "code review", "review my changes/PR/diff", or before opening a PR.
 ---
 

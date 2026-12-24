@@ -74,7 +74,7 @@ cd ~/rexy_vibing_setup
 ./scripts/generate_codex_adapter.sh
 ```
 
-Codex discovers repo-local skills from `.agents/skills/`. The canonical source remains `docs/ai/skills/`; `.agents/skills/`, `.cursor/skills/`, and `.trae/skills/` are generated adapters.
+Codex discovers repo-local skills from `.agents/skills/`. The canonical source remains `docs/ai/skills/`; `.agents/skills/`, `.cursor/skills/`, and `.trae/skills/` are runtime adapters linked via absolute symlinks.
 
 Attach into any project:
 
@@ -184,7 +184,7 @@ If you want to run generators directly:
 ./scripts/generate_cursor_adapter.sh --target /absolute/path/to/target-repo
 ```
 
-Edit skills only in `docs/ai/skills/`. Agents should prefer that canonical path first, then fall back to `.agents/skills/`, `.cursor/skills/`, or `.trae/skills/` only when the canonical path is absent. Adapters are generated output.
+Edit skills only in `docs/ai/skills/`. Agents prefer the native discovery path (e.g., `.trae/skills/` for Trae) which is linked to the canonical source.
 
 ## Optional IDE Rule Files
 

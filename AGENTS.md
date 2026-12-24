@@ -42,21 +42,42 @@ This repo stores reusable skills in a model-agnostic canonical location:
 
 - `docs/ai/skills/`
 
-Runtime adapters may mirror from canonical source, for example:
+Runtime adapters are absolute symlinks to this canonical source, for example:
 
 - Codex runtime path: `.agents/skills/`
 - Trae runtime path: `.trae/skills/`
 - Cursor runtime path: `.cursor/skills/`
 
-Use these skills when relevant:
+Skill performance is measured by a personalized bench in `bench/` (paired-delta
+methodology, based on SWE-Skills-Bench). Each skill's score is stored in
+`bench/scores.json`. Run `bash bench/run.sh <skill>` to (re)score a skill.
+
+### Invocation Axes
+
+Each skill declares `invocation` in its frontmatter:
+
+- **user-invoked** — explicitly requested by the user (orchestrators). Low routing cost.
+- **model-invoked** — the agent auto-reaches for it when the task fits (primitives). Must earn its place via logged real-use runs.
+
+**User-invoked:**
 
 - `grill-me`
 - `grill-with-docs`
-- `tdd`
-- `diagnose`
 - `caveman`
 - `zoom-out`
 - `improve-codebase-architecture`
+- `git-workflow` (incubator)
+- `writing-plans` (incubator)
+- `subagent-delegation` (incubator)
+
+**Model-invoked:**
+
+- `tdd`
+- `diagnose`
+- `code-review` (incubator)
+- `browser-testing` (incubator)
+
+A model-invoked skill may only be promoted to canonical after ≥3 logged real-use runs prove it actually fires and adds value. See `docs/ai/incubator/README.md`.
 
 ## Loops
 
@@ -94,12 +115,33 @@ These skills are intended to work regardless of model family (Codex, DeepSeek, G
 Portable protocol:
 
 1. Resolve requested skill from user intent or explicit name.
-2. Read `docs/ai/skills/<skill-name>/SKILL.md` if it exists.
-3. Otherwise read `.agents/skills/<skill-name>/SKILL.md` if it exists.
-4. Otherwise read `.cursor/skills/<skill-name>/SKILL.md` if it exists.
-5. Otherwise read `.trae/skills/<skill-name>/SKILL.md` if it exists.
-6. Apply that skill as task workflow guidance.
-7. Load any companion files referenced by that skill.
+2. Read from the native runtime path (e.g., `.trae/skills/` for Trae) if it exists.
+3. Otherwise fall back to other known runtime paths (`.cursor/skills/`, `.agents/skills/`).
+4. Otherwise read from canonical `docs/ai/skills/` or incubator `docs/ai/incubator/skills/` if it exists.
+5. Apply that skill as task workflow guidance.
+6. Load any companion files referenced by that skill.
+7. **Log usage** — after applying any skill, update `.agent-skill-usage.json`: increment `u` if the user explicitly requested it, else increment `m`. This file is repo-local and gitignored; no human needs to read it.
+
+### Usage-based invocation classification
+
+`.agent-skill-usage.json` is the single source of truth for whether a skill behaves as user-invoked or model-invoked. Frontmatter `invocation` is only the cold-start default.
+
+Format (compact JSON, one line):
+
+```
+{"<skill>":{"u":<int>,"m":<int>,"t":"YYYY-MM-DD"}, ...}
+```
+
+- `u` — user-invoked count (user explicitly named or directly triggered the skill)
+- `m` — model-invoked count (agent auto-selected it during a task)
+- `t` — date of last use
+
+Classification rule (applied before routing):
+
+- If `u + m >= 5`: `u / (u + m) > 0.5` → user-invoked; otherwise model-invoked.
+- If `u + m < 5`: use the skill's frontmatter `invocation` as the default.
+
+This file is portable across all runtimes (Codex, Claude, Trae, DSH, Hermes, etc.) because every agent reads `AGENTS.md` and follows this protocol. No runtime-specific hooks are required.
 
 Local attach metadata:
 

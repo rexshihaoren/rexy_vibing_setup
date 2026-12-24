@@ -1,5 +1,6 @@
 ---
 name: browser-testing
+invocation: model-invoked
 description: Verify web behavior end-to-end in a real browser via browser/CDP automation tools (e.g. Playwright). Use when user says "test in browser", "check the UI", "e2e test", "verify the page", or when correctness depends on rendered DOM, network, or console.
 ---
 
