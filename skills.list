@@ -1,0 +1,5 @@
+# <skill> <where>   shared = Codex, Cursor, Trae, DSH   both = shared + Claude Code
+caveman   both
+grill-me  both
+tdd       shared
+diagnose  shared

@@ -1,3 +1,5 @@
-.trae/
-.cursor/
+.DS_Store
 .agents/
+.cursor/
+.trae/
+__pycache__/

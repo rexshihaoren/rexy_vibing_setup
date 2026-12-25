@@ -1,122 +1,20 @@
-# Agent Standard (Single Source Of Truth)
+# rexy_vibing_setup
 
-This file is the canonical agent instruction for this repository.
+The owner's skills and working rules, linked once per Mac into Codex, Claude Code, Cursor, Trae and DSH. It must work for the owner before it is made for anyone else.
 
-## Objectives
+## Layout
+- `docs/ai/skills/<name>/SKILL.md`: the skills. Edit them here only.
+- `skills.list`: which skills are linked, and where.
+- `policy/personal.md`: working style for every project. Under 300 tokens.
+- `scripts/setup.sh install|status|uninstall`: manages the links.
+- `scripts/usage.py`: counts sessions that used each skill. Saves nothing.
+- `docs/superpowers/`: designs and plans. Older ones are history.
 
-- Make safe, minimal, high-signal changes.
-- Prefer clarity over cleverness.
-- Keep one source of truth for process and conventions.
-
-## Repo Scope
-
-This repo is intended for:
-
-- Personal projects owned by the repo owner
-- Joint projects where the repo owner is a contributor
-
-It is not intended to act as a universal team policy repo for all contributors.
-
-Integration modes:
-
-- Joint projects use this repo as a non-invasive personal overlay
-- Personal projects may integrate this repo more deeply, but the personal project should still own its root `AGENTS.md`
-
-## Working Style
-
-- Understand first, then edit.
-- Prefer small, reversible changes.
-- Do not modify unrelated files.
-- Keep configuration minimal and avoid redundant definitions.
-
-## Code Change Rules
-
-- Follow existing project style and structure.
-- Avoid introducing new dependencies unless clearly justified.
-- Update documentation when behavior or workflow changes.
-- Run focused verification relevant to changed files.
-
-## Skills
-
-This repo stores reusable skills in a model-agnostic canonical location:
-
-- `docs/ai/skills/`
-
-Runtime adapters may mirror from canonical source, for example:
-
-- Codex runtime path: `.agents/skills/`
-- Trae runtime path: `.trae/skills/`
-- Cursor runtime path: `.cursor/skills/`
-
-Use these skills when relevant:
-
-- `grill-me`
-- `grill-with-docs`
-- `tdd`
-- `diagnose`
-- `caveman`
-- `zoom-out`
-- `improve-codebase-architecture`
-
-## Skill Portability
-
-These skills are intended to work regardless of model family (Codex, DeepSeek, Gemini, Claude) by using a neutral prompt contract.
-
-Portable protocol:
-
-1. Resolve requested skill from user intent or explicit name.
-2. Read `docs/ai/skills/<skill-name>/SKILL.md` if it exists.
-3. Otherwise read `.agents/skills/<skill-name>/SKILL.md` if it exists.
-4. Otherwise read `.cursor/skills/<skill-name>/SKILL.md` if it exists.
-5. Otherwise read `.trae/skills/<skill-name>/SKILL.md` if it exists.
-6. Apply that skill as task workflow guidance.
-7. Load any companion files referenced by that skill.
-
-Local attach metadata:
-
-- `.agent-source` persists local attach mode and canonical source paths for one target clone
-- `mode=personal|joint`
-- `policy_source=<absolute path to AGENTS.md>`
-- `skills_source=<absolute path to docs/ai/skills>`
-- rerun `attach.sh` without `--mode` to keep persisted mode
-- rerun `attach.sh --mode personal|joint` to update persisted mode
-
-## Default Skill Behavior
-
-- Use intent-based auto-routing by default (not explicit-name-only mode).
-- Enable `caveman` response style by default.
-- Allow explicit user override at any time.
-
-### Caveman Safety Exceptions
-
-Temporarily disable caveman mode for:
-
-- Security warnings
-- Destructive or irreversible action confirmations
-- Ambiguous multi-step instructions where brevity may cause misread
-- Any direct user request for clarification
-
-After the clear/safe section is complete, auto-resume caveman mode.
-
-Sync adapter targets from canonical source with:
-
-- `scripts/generate_adapter.sh`
-- `scripts/generate_codex_adapter.sh`
-- `scripts/generate_trae_adapter.sh`
-- `scripts/generate_cursor_adapter.sh`
-
-## Attach Modes
-
-`attach.sh` chooses one mode per target repo clone:
-
-- `joint`: write `.agent-source` and runtime overlays only; leave root `AGENTS.md` untouched
-- `personal`: write `.agent-source`, runtime overlays, and install root `AGENTS.md` only when absent
-- later reruns reuse `.agent-source` unless a new `--mode` is supplied
-
-## Priority Order
-
-When instructions conflict, follow this order:
-
-1. Direct user request
-2. Safety and non-destructive behavior
-3. This file (`AGENTS.md`)
+## Rules
+- Edits to a linked skill or the policy are live in every new session. Try changes in a git worktree; keep this clone on `main`.
+- `setup.sh` may remove only links it owns and its own import file, never folders or anything else.
+- Test with `bash scripts/test.sh`. Never point tests at the real home folder.
+- Keep to bash 3.2 and Python's standard library.
+- A skill needs only `name` and `description` in its header.
+- This repo is public. Never commit secrets, tokens, or private details about the owner or their projects.
+- Check a change before calling it done, and say what wasn't checked.
