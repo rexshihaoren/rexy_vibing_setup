@@ -1,8 +1,5 @@
-.trae/*
-!.trae/rules/
-!.trae/rules/**
-.cursor/*
-!.cursor/rules/
-!.cursor/rules/**
+.DS_Store
 .agents/
-.agent-skill-usage.json
+.cursor/
+.trae/
+__pycache__/
